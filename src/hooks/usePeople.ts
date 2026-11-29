@@ -1,5 +1,6 @@
 import { useState, useEffect, useCallback, useRef } from 'react';
 import { supabase, fetchAllRows } from '../lib/supabase';
+import { getTodayDate, shiftDate } from '../lib/dateUtils';
 import type { Person, Gender } from '../types';
 
 export interface SearchResult {
@@ -7,6 +8,14 @@ export interface SearchResult {
   alreadyMarked: boolean;
   notesMatch: boolean;
 }
+
+/**
+ * Two names can match what you typed equally well — "ja" matches eighteen
+ * people. The tiebreak is who has been coming lately, over this many days,
+ * because the person you are about to mark is far more likely to be one of
+ * them than someone who stopped coming in the spring.
+ */
+const RECENT_WINDOW_DAYS = 60;
 
 // Search aliases: maps keywords to person names they should match
 const SEARCH_ALIASES: Record<string, string[]> = {
@@ -89,14 +98,15 @@ export function usePeople() {
   const [people, setPeople] = useState<Person[]>([]);
   const [loading, setLoading] = useState(true);
   const peopleRef = useRef<Person[]>([]);
-  const attendanceCountsRef = useRef<Map<string, number>>(new Map());
+  const recentCountsRef = useRef<Map<string, number>>(new Map());
+  const allTimeCountsRef = useRef<Map<string, number>>(new Map());
 
   useEffect(() => {
     async function load() {
       const [{ data: peopleData }, countData] = await Promise.all([
         supabase.from('people').select('*').order('full_name'),
         fetchAllRows((from, to) =>
-          supabase.from('attendance_records').select('person_id')
+          supabase.from('attendance_records').select('person_id, date')
             .order('id', { ascending: true }).range(from, to)
         ),
       ]);
@@ -106,12 +116,18 @@ export function usePeople() {
         peopleRef.current = peopleData;
       }
 
-      const counts = new Map<string, number>();
+      // Both counts come out of the one fetch: recent decides the tiebreak,
+      // all-time only separates people who are equally absent from it.
+      const since = shiftDate(getTodayDate(), -RECENT_WINDOW_DAYS);
+      const recent = new Map<string, number>();
+      const allTime = new Map<string, number>();
       for (const row of countData) {
         const pid = row.person_id as string;
-        counts.set(pid, (counts.get(pid) || 0) + 1);
+        allTime.set(pid, (allTime.get(pid) || 0) + 1);
+        if ((row.date as string) >= since) recent.set(pid, (recent.get(pid) || 0) + 1);
       }
-      attendanceCountsRef.current = counts;
+      recentCountsRef.current = recent;
+      allTimeCountsRef.current = allTime;
 
       setLoading(false);
     }
@@ -143,10 +159,16 @@ export function usePeople() {
           return a.alreadyMarked ? 1 : -1;
         }
         if (b.score !== a.score) return b.score - a.score;
-        // Tiebreaker: higher attendance count first
-        const aCount = attendanceCountsRef.current.get(a.person.id) || 0;
-        const bCount = attendanceCountsRef.current.get(b.person.id) || 0;
-        if (bCount !== aCount) return bCount - aCount;
+        // Tiebreak on who has been coming in the last two months…
+        const aRecent = recentCountsRef.current.get(a.person.id) || 0;
+        const bRecent = recentCountsRef.current.get(b.person.id) || 0;
+        if (bRecent !== aRecent) return bRecent - aRecent;
+        // …then on all-time, so a tie where nobody has been recently still puts
+        // the familiar name above a one-off from March rather than going by
+        // alphabet.
+        const aAll = allTimeCountsRef.current.get(a.person.id) || 0;
+        const bAll = allTimeCountsRef.current.get(b.person.id) || 0;
+        if (bAll !== aAll) return bAll - aAll;
         return a.person.full_name.localeCompare(b.person.full_name);
       });
 
