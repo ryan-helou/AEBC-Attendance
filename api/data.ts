@@ -78,13 +78,14 @@ export default async function handler(request: Request): Promise<Response> {
   const token = process.env.AEBC_API_TOKEN;
   const base = process.env.VITE_SUPABASE_URL;
   const key = process.env.VITE_SUPABASE_ANON_KEY;
-  const missing = [
-    ['AEBC_API_TOKEN', token],
-    ['VITE_SUPABASE_URL', base],
-    ['VITE_SUPABASE_ANON_KEY', key],
-  ].filter(([, v]) => !v).map(([n]) => n);
-  if (missing.length) {
-    // Name them: otherwise setting this up means guessing which one is absent.
+  // Name the missing ones: otherwise setting this up means guessing which of
+  // the three it is. Checked individually so the types narrow for the rest of
+  // the handler.
+  const missing: string[] = [];
+  if (!token) missing.push('AEBC_API_TOKEN');
+  if (!base) missing.push('VITE_SUPABASE_URL');
+  if (!key) missing.push('VITE_SUPABASE_ANON_KEY');
+  if (!token || !base || !key) {
     return json({ error: `Not configured. Missing environment variable(s): ${missing.join(', ')}.` }, 503);
   }
 
