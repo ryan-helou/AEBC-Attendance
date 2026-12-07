@@ -92,7 +92,9 @@ export default async function handler(request: Request): Promise<Response> {
   const url = new URL(request.url);
   const supplied =
     request.headers.get('authorization')?.replace(/^Bearer\s+/i, '') ?? url.searchParams.get('key') ?? '';
-  if (supplied !== token) {
+  // Trim both sides. `vercel env add` fed by `echo` stores a trailing newline,
+  // which is invisible in the dashboard and rejects an otherwise correct token.
+  if (supplied.trim() !== token.trim()) {
     return json({ error: 'Unauthorized. Pass the token as ?key=… or an Authorization: Bearer header.' }, 401);
   }
 
