@@ -46,6 +46,18 @@ export function getMeetingDay(name: string): number | null {
  */
 export const ET_TIME_ZONE = 'America/New_York';
 
+const dateFormatterET = new Intl.DateTimeFormat('en-US', {
+  timeZone: ET_TIME_ZONE,
+  month: 'short',
+  day: 'numeric',
+  year: 'numeric',
+});
+
+/** Format the Eastern calendar date of a timestamp. */
+export function formatTimestampDateET(isoString: string): string {
+  return dateFormatterET.format(new Date(isoString));
+}
+
 /** Offset of a time zone from UTC, in minutes, at a given instant (ET = -240 EDT / -300 EST). */
 function tzOffsetMinutes(date: Date, timeZone: string): number {
   const parts = new Intl.DateTimeFormat('en-US', {

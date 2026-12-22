@@ -1,6 +1,6 @@
 import { useState, useEffect, type FormEvent, type CSSProperties } from 'react';
 import type { FollowupMember, FollowupNote, WatchListEntry } from '../types';
-import { formatDate, formatTimeET } from '../lib/dateUtils';
+import { formatDate, formatTimeET, formatTimestampDateET } from '../lib/dateUtils';
 import { initials, hueFromName, awaySeverity, AWAY_CAP_WEEKS } from '../lib/followupVisuals';
 import Dropdown from './Dropdown';
 import ConfirmDialog from './ConfirmDialog';
@@ -157,7 +157,7 @@ export default function FollowUpDetailModal({
                         <span className="fu-thread-author">{author}</span>
                         <span className="fu-thread-meta-right">
                           <span className="fu-thread-date">
-                            {formatDate(note.created_at.slice(0, 10), { month: 'short', day: 'numeric', year: 'numeric' })}
+                            {formatTimestampDateET(note.created_at)}
                             {' · '}{formatTimeET(note.created_at)}
                           </span>
                           <button

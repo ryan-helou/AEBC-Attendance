@@ -11,6 +11,7 @@ import Dropdown from '../components/Dropdown';
 import AccentColorPicker from '../components/AccentColorPicker';
 import FollowupIdeasPanel from '../components/FollowupIdeasPanel';
 import { initials, hueFromName, awaySeverity, AWAY_CAP_WEEKS } from '../lib/followupVisuals';
+import { formatTimestampDateET } from '../lib/dateUtils';
 import type { FollowupMember, WatchListEntry, Person } from '../types';
 import './FollowUpDashboardPage.css';
 
@@ -502,6 +503,7 @@ export default function FollowUpDashboardPage() {
             {rows.map((entry, i) => {
               const sev = awaySeverity(entry.weeksSinceLast);
               const fillPct = Math.min(entry.weeksSinceLast / AWAY_CAP_WEEKS, 1) * 100;
+              const latestCommentAt = notesByPerson.get(entry.person_id)?.[0]?.created_at;
               return (
                 <li
                   key={entry.person_id}
@@ -525,6 +527,11 @@ export default function FollowUpDashboardPage() {
                         ? <> · last seen {entry.weeksSinceLast}w ago</>
                         : <> · never marked present</>}
                     </span>
+                    {latestCommentAt && (
+                      <span className="care-meta">
+                        Last comment <time dateTime={latestCommentAt}>{formatTimestampDateET(latestCommentAt)}</time>
+                      </span>
+                    )}
                   </div>
 
                   <div className="care-away">

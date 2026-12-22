@@ -21,13 +21,18 @@ export function useFollowUps(cutoffWeeks: number) {
 
   // Small follow-up tables — reloaded after mutations and on realtime events.
   const loadFollowupTables = useCallback(async () => {
-    const [statusRes, notesRes, membersRes] = await Promise.all([
+    const [statusRes, noteRows, membersRes] = await Promise.all([
       supabase.from('followup_status').select('*'),
-      supabase.from('followup_notes').select('*').order('created_at', { ascending: false }),
+      fetchAllRows((from, to) =>
+        supabase.from('followup_notes').select('*')
+          .order('created_at', { ascending: false })
+          .order('id')
+          .range(from, to)
+      ),
       supabase.from('followup_members').select('*').order('name'),
     ]);
     setStatuses((statusRes.data as FollowupStatus[]) ?? []);
-    setNotes((notesRes.data as FollowupNote[]) ?? []);
+    setNotes(noteRows as unknown as FollowupNote[]);
     setMembers((membersRes.data as FollowupMember[]) ?? []);
   }, []);
 
