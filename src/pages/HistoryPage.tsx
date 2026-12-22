@@ -12,6 +12,7 @@ import { useScrolledDown } from '../hooks/useScrolledDown';
 import {
   ResponsiveContainer,
   AreaChart,
+  ComposedChart,
   Area,
   LineChart,
   Line,
@@ -331,6 +332,7 @@ export default function HistoryPage() {
   const [compareTimeframe, setCompareTimeframe] = useState<Timeframe>('all');
   const [topTimeframe, setTopTimeframe] = useState<Timeframe>('all');
   const [chartLoading, setChartLoading] = useState(false);
+  const chartRequest = useRef(0);
   const [compareLoading, setCompareLoading] = useState(false);
   const [topLoading, setTopLoading] = useState(false);
   // Every recorded arrival time (ET minutes since midnight), meeting → date →
@@ -456,7 +458,35 @@ export default function HistoryPage() {
     return chartData.filter(p => p[name] != null);
   }, [chartData, chartMeeting, meetings]);
 
+  const attendanceTrend = useMemo(() => {
+    const ministry = meetings.find(m => m.id === chartMeeting);
+    const count = visibleChartData.length;
+    if (!ministry || count < 2) return null;
+
+    // Fit against the evenly spaced service weeks shown on the chart.
+    const midpoint = (count - 1) / 2;
+    let total = 0;
+    let covariance = 0;
+    let variance = 0;
+    for (const [i, week] of visibleChartData.entries()) {
+      const attendance = week[ministry.name];
+      if (typeof attendance !== 'number') return null;
+      const offset = i - midpoint;
+      total += attendance;
+      covariance += offset * attendance;
+      variance += offset ** 2;
+    }
+    const slope = covariance / variance;
+    return {
+      values: new Map(visibleChartData.map((week, i) => [
+        week.date, total / count + slope * (i - midpoint),
+      ])),
+      change: Math.round(slope * (count - 1) * 10) / 10,
+    };
+  }, [chartMeeting, meetings, visibleChartData]);
+
   async function loadChartData(tf: Timeframe, meetingsList: Meeting[]) {
+    const request = ++chartRequest.current;
     setChartLoading(true);
     const cutoff = timeframeCutoff(tf);
 
@@ -472,6 +502,8 @@ export default function HistoryPage() {
         return query.order('id', { ascending: true }).range(from, to);
       }),
     ]);
+
+    if (request !== chartRequest.current) return;
 
     {
       const records = data as unknown as Array<{ meeting_id: string; date: string; first_time: boolean }>;
@@ -1189,7 +1221,7 @@ export default function HistoryPage() {
         ) : (
           <div className="dashboard-chart-wrapper">
             <ResponsiveContainer width="100%" height={CHART_HEIGHT}>
-              <AreaChart data={visibleChartData} margin={{ top: 5, right: 20, bottom: 5, left: -4 }}>
+              <ComposedChart data={visibleChartData} margin={{ top: 5, right: 20, bottom: 5, left: -4 }}>
                 <defs>
                   {meetings.map((m, i) => (
                     <linearGradient key={m.id} id={`grad-${i}`} x1="0" y1="0" x2="0" y2="1">
@@ -1262,8 +1294,28 @@ export default function HistoryPage() {
                     animationBegin={400}
                   />
                 )}
-              </AreaChart>
+                {attendanceTrend && (
+                  <Line
+                    name="Linear trend"
+                    dataKey={(week: WeekPoint) => attendanceTrend.values.get(week.date)}
+                    stroke="var(--color-text-secondary)"
+                    strokeWidth={2}
+                    strokeDasharray="6 4"
+                    dot={false}
+                    activeDot={false}
+                    tooltipType="none"
+                    isAnimationActive={false}
+                  />
+                )}
+              </ComposedChart>
             </ResponsiveContainer>
+            {attendanceTrend && (
+              <p className="attendance-trend-summary" role="status">
+                {attendanceTrend.change === 0
+                  ? 'Attendance trend is flat over this period.'
+                  : `Attendance trend is ${attendanceTrend.change < 0 ? 'down' : 'up'} by about ${Math.abs(attendanceTrend.change)} attendees over this period.`}
+              </p>
+            )}
           </div>
         )}
       </section>

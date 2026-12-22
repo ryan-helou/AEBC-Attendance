@@ -418,6 +418,13 @@
   margin: 0;
 }
 
+.attendance-trend-summary {
+  margin: 0.75rem 0 0;
+  color: var(--color-text-secondary);
+  font-size: 0.78rem;
+  text-align: center;
+}
+
 /* 2x2 grid for panels below the chart */
 .history-grid {
   display: grid;
