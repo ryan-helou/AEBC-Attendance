@@ -62,6 +62,9 @@ export default function FollowUpDashboardPage() {
     if (q) list = list.filter(e => e.person_name.toLowerCase().includes(q));
 
     return [...list].sort((a, b) => {
+      if (filterMode === 'all' && a.needs_followup !== b.needs_followup) {
+        return a.needs_followup ? -1 : 1;
+      }
       switch (sortKey) {
         case 'name': return a.person_name.localeCompare(b.person_name);
         case 'visits': return b.totalAttendances - a.totalAttendances;
