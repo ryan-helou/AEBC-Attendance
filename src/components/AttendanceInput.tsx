@@ -261,6 +261,8 @@ export default function AttendanceInput({
           onBlur={() => setShowDropdown(false)}
           autoFocus
           autoComplete="off"
+          autoCorrect="off"
+          spellCheck={false}
         />
         {showDropdown && (
           <SuggestionList

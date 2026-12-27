@@ -103,18 +103,20 @@ export function usePeople() {
 
   useEffect(() => {
     async function load() {
-      const [{ data: peopleData }, countData] = await Promise.all([
-        supabase.from('people').select('*').order('full_name'),
+      const [peopleRows, countData] = await Promise.all([
+        fetchAllRows((from, to) =>
+          supabase.from('people').select('*')
+            .order('full_name').order('id').range(from, to)
+        ),
         fetchAllRows((from, to) =>
           supabase.from('attendance_records').select('person_id, date')
             .order('id', { ascending: true }).range(from, to)
         ),
       ]);
 
-      if (peopleData) {
-        setPeople(peopleData);
-        peopleRef.current = peopleData;
-      }
+      const peopleData = peopleRows as unknown as Person[];
+      setPeople(peopleData);
+      peopleRef.current = peopleData;
 
       // Both counts come out of the one fetch: recent decides the tiebreak,
       // all-time only separates people who are equally absent from it.
@@ -139,8 +141,8 @@ export function usePeople() {
     (query: string, markedIds: Set<string>): SearchResult[] => {
       if (!query.trim()) return [];
 
-      const q = query.trim();
-      const results: { person: Person; score: number; alreadyMarked: boolean; notesMatch: boolean }[] = [];
+      const q = query.trim().toLowerCase();
+      const results: (SearchResult & { score: number })[] = [];
 
       for (const person of peopleRef.current) {
         const score = scorePerson(person, q);
@@ -149,12 +151,16 @@ export function usePeople() {
             person,
             score,
             alreadyMarked: markedIds.has(person.id),
-            notesMatch: score <= 50,
+            notesMatch: score === 50,
           });
         }
       }
 
       results.sort((a, b) => {
+        // Keep direct name and note matches ahead of typo guesses.
+        const aFuzzy = a.score < 50;
+        const bFuzzy = b.score < 50;
+        if (aFuzzy !== bFuzzy) return aFuzzy ? 1 : -1;
         if (a.alreadyMarked !== b.alreadyMarked) {
           return a.alreadyMarked ? 1 : -1;
         }
