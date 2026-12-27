@@ -164,6 +164,18 @@ export default function AttendanceInput({
   function handleKeyDown(e: KeyboardEvent) {
     const totalItems = results.length + (query.trim().length > 0 ? 1 : 0);
 
+    if (e.key === 'Tab' && showDropdown && !e.altKey && !e.ctrlKey && !e.metaKey) {
+      const nextIndex = highlightedIndex + (e.shiftKey ? -1 : 1);
+      // At either end, let Tab move focus out of the search field.
+      if (nextIndex >= 0 && nextIndex < results.length) {
+        e.preventDefault();
+        setHighlightedIndex(nextIndex);
+      }
+      return;
+    }
+
+    if (!showDropdown || totalItems === 0) return;
+
     if (e.key === 'ArrowDown') {
       e.preventDefault();
       setHighlightedIndex(prev => (prev + 1) % totalItems);
@@ -172,8 +184,6 @@ export default function AttendanceInput({
       setHighlightedIndex(prev => (prev - 1 + totalItems) % totalItems);
     } else if (e.key === 'Enter') {
       e.preventDefault();
-      if (!showDropdown || totalItems === 0) return;
-
       if (highlightedIndex < results.length) {
         const result = results[highlightedIndex];
         if (!result.alreadyMarked) {
