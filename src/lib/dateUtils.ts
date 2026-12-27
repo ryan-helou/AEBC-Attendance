@@ -46,6 +46,22 @@ export function getMeetingDay(name: string): number | null {
  */
 export const ET_TIME_ZONE = 'America/New_York';
 
+const calendarDayFormatterET = new Intl.DateTimeFormat('en-CA', {
+  timeZone: ET_TIME_ZONE,
+  year: 'numeric',
+  month: '2-digit',
+  day: '2-digit',
+});
+
+/** Eastern calendar day of a timestamp, as YYYY-MM-DD. */
+export function formatTimestampDayET(isoString: string): string {
+  const parts = calendarDayFormatterET.formatToParts(new Date(isoString));
+  const year = parts.find(part => part.type === 'year')?.value;
+  const month = parts.find(part => part.type === 'month')?.value;
+  const day = parts.find(part => part.type === 'day')?.value;
+  return `${year}-${month}-${day}`;
+}
+
 const dateFormatterET = new Intl.DateTimeFormat('en-US', {
   timeZone: ET_TIME_ZONE,
   month: 'short',

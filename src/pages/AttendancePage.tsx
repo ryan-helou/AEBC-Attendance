@@ -49,7 +49,7 @@ export default function AttendancePage() {
   const [cutoffValue, setCutoffValue] = useState('');
   const [busy, setBusy] = useState(false);
 
-  const { people, searchPeople, addPerson, isDuplicate, loading: peopleLoading } = usePeople();
+  const { people, searchPeople, addPerson, isDuplicate, loading: peopleLoading } = usePeople(meetingId, date);
   const {
     entries,
     markedPersonIds,
