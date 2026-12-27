@@ -59,39 +59,45 @@ export default function DataPage() {
   }
 
   async function saveEdit(id: string) {
-    if (!editValues.full_name.trim()) return;
-    const nameExists = people.some(
+    const person = people.find(p => p.id === id);
+    const fullName = editValues.full_name.trim();
+    const notes = editValues.notes.trim() || null;
+    if (!person || !fullName) return;
+
+    const nameChanged = person.full_name.trim() !== fullName;
+    const notesChanged = (person.notes?.trim() || null) !== notes;
+    const identityChanged =
+      person.full_name.trim().toLowerCase() !== fullName.toLowerCase() ||
+      (person.notes?.trim().toLowerCase() || '') !== (notes?.toLowerCase() || '');
+    const nameExists = identityChanged && people.some(
       p => p.id !== id &&
-           p.full_name.toLowerCase() === editValues.full_name.trim().toLowerCase() &&
-           (p.notes?.toLowerCase() || '') === (editValues.notes.trim().toLowerCase() || '')
+           p.full_name.trim().toLowerCase() === fullName.toLowerCase() &&
+           (p.notes?.trim().toLowerCase() || '') === (notes?.toLowerCase() || '')
     );
     if (nameExists) {
       alert('A person with this name and notes already exists.');
       return;
     }
-    setSaving(true);
+    const changes: Partial<Pick<Person, 'full_name' | 'notes' | 'gender'>> = {};
+    if (nameChanged) changes.full_name = fullName;
+    if (notesChanged) changes.notes = notes;
+    if ((person.gender ?? null) !== editValues.gender) changes.gender = editValues.gender;
+    if (Object.keys(changes).length === 0) {
+      setEditingId(null);
+      return;
+    }
 
+    setSaving(true);
     const { error } = await supabase
       .from('people')
-      .update({
-        full_name: editValues.full_name.trim(),
-        notes: editValues.notes.trim() || null,
-        gender: editValues.gender,
-      })
+      .update(changes)
       .eq('id', id);
 
     if (!error) {
       setPeople(prev =>
         prev
           .map(p =>
-            p.id === id
-              ? {
-                  ...p,
-                  full_name: editValues.full_name.trim(),
-                  notes: editValues.notes.trim() || null,
-                  gender: editValues.gender,
-                }
-              : p
+            p.id === id ? { ...p, ...changes } : p
           )
           .sort((a, b) => a.full_name.localeCompare(b.full_name))
       );
