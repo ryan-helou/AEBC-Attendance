@@ -10,6 +10,7 @@
 }
 
 .attendance-input {
+  appearance: none;
   width: 100%;
   padding: 0.875rem 1rem 0.875rem 2.5rem;
   font-size: 1.125rem;

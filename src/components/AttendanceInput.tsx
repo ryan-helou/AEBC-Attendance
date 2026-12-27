@@ -256,11 +256,18 @@ export default function AttendanceInput({
           ))}
         </div>
       )}
-      <div className={'attendance-input-wrapper' + (flash ? ' flash' : '')}>
+      <form
+        className={'attendance-input-wrapper' + (flash ? ' flash' : '')}
+        role="search"
+        aria-label="Check-in"
+        autoComplete="off"
+        onSubmit={e => e.preventDefault()}
+      >
         <input
           ref={inputRef}
-          type="text"
+          type="search"
           className="attendance-input"
+          aria-label="Search attendance directory"
           placeholder="Type a name..."
           value={query}
           onChange={e => handleChange(e.target.value)}
@@ -272,6 +279,7 @@ export default function AttendanceInput({
           autoFocus
           autoComplete="off"
           autoCorrect="off"
+          autoCapitalize="none"
           spellCheck={false}
         />
         {showDropdown && (
@@ -283,7 +291,7 @@ export default function AttendanceInput({
             onAddNew={handleAddNew}
           />
         )}
-      </div>
+      </form>
     </>
   );
 }
